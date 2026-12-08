@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drohnengruppe Gellersen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c8102e">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drohnen FF">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Einsatzklar, knapp, wie ein Fahrzeugbuch im Gerätehaus
+   IDEA: Das Flugbuch im roten Feuerwehr-Ordner, digital
+   PICTURE: Die arbeitende App selbst: Kennzahlen, Balken, Logbuchkarten
+   COLOUR/TYPE: Feuerwehrrot, Anthrazit, Signalgelb; Barlow Condensed + Barlow
+   LAYOUT: Rote Kopfzeile, Tabs, eine ruhige Spalte bis 1100px, Bottom-Nav auf dem Handy */
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f3,#101214);--card:light-dark(#fff,#1a1d21);--ink:light-dark(#15171a,#eef0f2);--mut:light-dark(#5d6168,#a3a9b1);--line:light-dark(#e2e2df,#2c3036);--red:#c8102e;--red2:light-dark(#9e0c24,#ff5a6e);--yel:#ffc400;--ok:light-dark(#1d7a46,#4cc47f);--warn:light-dark(#a35a00,#ffb547);--soft:light-dark(#f0efec,#22262b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.muted{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--red);color:#fff;padding:14px max(4vw,16px) 0}
+.tin{max-width:1100px;margin:auto}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand svg{flex:none}
+.brand h1{font-size:clamp(24px,4vw,34px);letter-spacing:.2px}
+.brand small{display:block;font:500 13px Barlow;opacity:.85}
+.brand .sp{flex:1}
+.hbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600;display:flex;gap:8px;align-items:center}
+.hbtn.on{background:var(--yel);color:#15171a;border-color:var(--yel)}
+.mode{font:500 13px Barlow;padding:6px 12px;border-radius:99px;background:rgba(0,0,0,.25);border:0;color:#fff;min-height:32px}
+.tabs{display:flex;gap:4px;margin-top:14px}
+.tabs button{background:none;border:0;color:#fff;opacity:.8;padding:12px 16px;font:600 18px "Barlow Condensed";border-radius:10px 10px 0 0;display:flex;gap:8px;align-items:center;min-height:48px}
+.tabs button.on{background:var(--bg);color:var(--ink);opacity:1}
+.tabs svg{width:20px;height:20px}
+@media(max-width:700px){.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;margin:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+.tabs button{flex:1;flex-direction:column;gap:2px;color:var(--mut);opacity:1;font-size:14px;border-radius:10px;padding:6px 2px}
+.tabs button.on{color:var(--red2);background:var(--soft)}
+.top{padding-bottom:14px}}
+</style>
+<header class="top"><div class="tin">
+ <div class="brand">
+  <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#fff"/><g fill="#c8102e"><rect x="16" y="19" width="12" height="7" rx="3"/><rect x="5" y="14" width="13" height="3" rx="1.5"/><rect x="26" y="14" width="13" height="3" rx="1.5"/><rect x="19.5" y="16" width="2" height="4"/><rect x="22.5" y="16" width="2" height="4"/><circle cx="22" cy="29" r="2.4"/></g><path d="M11 17v5M33 17v5" stroke="#c8102e" stroke-width="2"/></svg>
+  <div><h1>Drohnengruppe</h1><small>Freiwillige Feuerwehr Gellersen</small></div>
+  <span class="sp"></span>
+  <button class="mode" id="mode" data-a="me" type="button">Lädt …</button>
+  <button class="hbtn" id="leadBtn" data-a="lead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Leitung</span></button>
+ </div>
+ <nav class="tabs" id="tabs">
+  <button data-v="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</button>
+  <button data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profile</button>
+  <button data-v="checklisten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>Checklisten</button>
+  <button data-v="logbuch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z"/><path d="M5 19a2 2 0 0 1 2-2h12M9 7h6M9 11h6"/></svg>Logbuch</button>
+ </nav>
+</div></header>
+<div id="net" hidden style="background:var(--yel);color:#15171a;text-align:center;padding:8px 14px;font-weight:600;font-size:14px"></div>
+
+<style>
+main{max-width:1100px;margin:auto;padding:20px max(4vw,16px) 40px}
+.note{background:var(--yel);color:#15171a;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-weight:500}
+.sec{margin:26px 0 12px;display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.sec h2{font-size:26px;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.kpi .n{font:700 clamp(34px,6vw,48px)/1 "Barlow Condensed";margin:6px 0 2px}
+.kpi .l{font-size:14px;color:var(--mut)}
+.hero{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--red);border-radius:14px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.hero .big{font:700 clamp(52px,10vw,84px)/.9 "Barlow Condensed";color:var(--red2)}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) 64px;gap:10px;align-items:center;padding:6px 0}
+.bar .t{height:14px;background:var(--soft);border-radius:7px;display:flex;overflow:hidden}
+.bar .t i{display:block;height:100%}
+.bar .v{text-align:right;font-weight:600;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 13px Barlow;padding:3px 10px;border-radius:99px;white-space:nowrap;border:1px solid transparent}
+.st-Captain{background:var(--red);color:#fff}
+.st-Pilot{background:var(--ink);color:var(--bg)}
+.st-Flugbeobachter{border-color:var(--line);color:var(--mut)}
+.art{border-color:var(--line);color:var(--mut)}.art-Einsatz{background:var(--red);color:#fff}.art-Übung{background:var(--soft);color:var(--ink)}.art-Sonstiges{border-color:var(--line);color:var(--mut)}
+.inv-einsatzbereit{color:var(--ok);border-color:currentColor}.inv-Wartung{color:var(--warn);border-color:currentColor}.inv-defekt{background:var(--red);color:#fff}
+.hint{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.hint:last-child{border:0}.hint b{color:var(--warn)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:7px;background:var(--warn)}
+.dot.r{background:var(--red)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font:600 13px Barlow;color:var(--mut)}
+.num{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.mx td{text-align:center;padding:4px}.mx td:first-child{text-align:left;white-space:nowrap;font-weight:600}
+.mx th{text-align:center;font-size:12px;vertical-align:bottom}
+.lv{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:7px;font:700 15px "Barlow Condensed"}
+.l0{background:var(--soft);color:var(--mut)}.l1{background:#ffe7a3;color:#5a4200}.l2{background:#ffc400;color:#3b2c00}.l3{background:#e8742a;color:#fff}.l4{background:#c8102e;color:#fff}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.big{width:100%;font:700 20px "Barlow Condensed";padding:14px;min-height:56px}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.dng{color:var(--red2)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+select.f,input.f{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-height:44px;font-size:16px}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+</style>
+<main id="main"><p class="muted">App wird geladen …</p></main>
+
+<style>
+.mcard{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;cursor:pointer;width:100%;text-align:left}
+.mcard:hover{border-color:var(--red)}
+.av{width:48px;height:48px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font:700 20px "Barlow Condensed";color:var(--red2)}
+.mcard .h{font:700 21px "Barlow Condensed"}
+.crit{display:flex;gap:10px;padding:6px 0;align-items:center}
+.ck{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:700;font-size:14px}
+.ck.y{background:var(--ok);color:#fff}.ck.n{background:var(--soft);color:var(--mut);border:1px solid var(--line)}
+.skr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:3px}.dots i{width:12px;height:12px;border-radius:3px;background:var(--soft);border:1px solid var(--line)}
+.dots i.f{background:var(--red);border-color:var(--red)}.dots.s i.f{background:var(--yel);border-color:var(--yel)}
+.ckl button{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:56px;margin-bottom:8px;font-size:17px}
+.ckl button .box{width:28px;height:28px;border-radius:8px;border:2px solid var(--mut);flex:none;display:grid;place-items:center;color:#fff;font-weight:700}
+.ckl button.on{opacity:.6}.ckl button.on .box{background:var(--ok);border-color:var(--ok)}
+.ckl button.on span{text-decoration:line-through}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 16px;min-height:44px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prog{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:10px 0 14px}.prog i{display:block;height:100%;background:var(--ok)}
+.fcard{margin-bottom:12px}
+.fh{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:start}
+.fd{font:700 26px/1 "Barlow Condensed";text-align:center}.fd span{display:block;font:500 13px Barlow;color:var(--mut);margin-top:4px}
+.ft{font:700 26px/1 "Barlow Condensed";white-space:nowrap}
+.pl{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px}
+.pl li{background:var(--soft);border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;gap:8px}
+.fm{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:10px;color:var(--mut)}
+.yes{color:var(--ok);font-weight:600}.no{color:var(--red2);font-weight:600}
+</style>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(10,12,14,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal[hidden]{display:none}
+.sheet{background:var(--bg);width:min(680px,100%);max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px max(4vw,16px) calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{font-size:28px;margin-bottom:14px}
+.sheet label,.lab{display:block;font-weight:600;font-size:14px;margin:12px 0 0;color:var(--mut)}
+.sheet label>input:not([type=checkbox]),.sheet label>select,.sheet label>textarea{display:block;width:100%;margin-top:5px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px;color:var(--ink)}
+.sheet textarea{min-height:80px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;display:grid;gap:8px}
+.prow select,.prow input{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 10px;min-height:44px;font-size:16px;width:100%}
+.mb{display:grid;grid-template-columns:auto minmax(70px,1fr) auto auto auto;gap:6px;align-items:center}
+.mb button{min-height:44px;min-width:46px;border:1px solid var(--line);background:var(--soft);border-radius:9px;font-weight:700}
+.tot{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;margin-top:12px;font-weight:600}
+.tot b{font:700 28px "Barlow Condensed"}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;min-height:40px}
+.chips button.on{background:var(--yel);border-color:var(--yel);color:#15171a;font-weight:600}
+.chk{display:flex!important;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink)!important;font-size:16px!important;min-height:52px}
+.chk input{width:24px;height:24px;accent-color:var(--ok)}
+.mact{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.skedit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;align-items:center;padding:5px 0}
+.skedit select{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px;min-height:42px;font-size:15px;width:100%}
+.warn{color:var(--warn);font-weight:600}
+.trow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));column-gap:32px}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}.tag{font-size:12px;padding:2px 8px;border-radius:6px;background:light-dark(#fff1c2,#3a3110);color:light-dark(#5a4200,#ffd76a);font-weight:600}
+.chips button.fnd{display:inline-flex;gap:8px;align-items:center;border-radius:12px;padding:5px 10px 5px 5px;min-height:44px;font-weight:600}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:60;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+<div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true"><div id="mb"></div></div></div>
+<div id="toast"></div>
+<style>
+#gate{position:fixed;inset:0;z-index:70;background:var(--red);display:grid;place-items:center;padding:20px;overflow:auto}
+#gate[hidden]{display:none}
+.gbox{background:var(--bg);border-radius:18px;padding:28px 22px;width:min(400px,100%);text-align:center}
+.gbox h2{font-size:34px;margin:10px 0 4px}
+.pinin{display:block;width:100%;margin-top:16px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font:700 34px "Barlow Condensed";letter-spacing:12px;text-align:center;color:var(--ink)}
+.pinin.pw{font:500 20px Barlow;letter-spacing:2px}
+</style>
+<div id="gate" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF_SKILLS=[['flug','Manueller Flug'],['wb','Wärmebild'],['suche','Personensuche'],['lage','Lageerkundung & Foto'],['karte','Kartierung'],['nacht','Nachtflug'],['technik','Technik & Wartung'],['funk','Funk & Kommunikation']];
+const LV=['nicht bewertet','Anfänger','Fortgeschritten','Erfahren','Experte'];
+const LVD=['noch nicht bewertet','nur unter Aufsicht','selbstständig bei Übungen','selbstständig im Einsatz','kann andere ausbilden'];
+const DEF_ARTS=['Übung','Einsatz','Sonstiges'],LOCKED=['Übung','Einsatz'];
+const DEF_KATS=['Drohne','Akku','Steuerung','Zubehör','Schutzausrüstung'];
+const INVST=['einsatzbereit','Wartung','defekt'];
+const DEF_PW='drohne112';
+const CUR=new Date().getFullYear();
+const DEF_CFG={checklists:[
+ {id:'c1',title:'Vor dem Flug',items:['Akkus von Drohne und Fernsteuerung geladen','Propeller und Rahmen auf Schäden geprüft','Speicherkarte eingelegt, genug Speicher frei','Wetter und Wind geprüft','Geozonen und Luftraum geprüft (dipul.de)','Start- und Landeplatz gesichert und abgesperrt','Flugbeobachter eingewiesen, Funkkanal abgesprochen','GPS-Empfang und Kompass in Ordnung','Home-Point gesetzt, RTH-Höhe eingestellt','Einsatzleitung über Start informiert']},
+ {id:'c2',title:'Nach dem Flug',items:['Drohne ausgeschaltet, Akkus entnommen','Sichtprüfung auf Schäden','Bilder und Videos gesichert und übergeben','Flugzeit pro Pilot notiert','Vorkommnisse notiert','Akkus zum Laden angeschlossen','Alles vollständig in den Koffer gepackt','Logbuch-Eintrag in der App erstellt']},
+ {id:'c3',title:'Einsatz: Eintreffen',items:['Beim Einsatzleiter gemeldet','Auftrag geklärt (Suche, Lage, Wärmebild)','Gefahren geprüft: Rauch, Stromleitungen, Hindernisse','Rettungshubschrauber im Anflug? Absprache mit Leitstelle','Rollen verteilt: Pilot, Beobachter, Auswertung','Startplatz festgelegt']}],
+ inventory:[
+ {id:'i1',name:'Drohne 1 (Wärmebild)',kat:'Drohne',anz:1,status:'einsatzbereit',note:''},
+ {id:'i2',name:'Drohne 2 (Training)',kat:'Drohne',anz:1,status:'einsatzbereit',note:''},
+ {id:'i3',name:'Flugakkus',kat:'Akku',anz:8,status:'einsatzbereit',note:''},
+ {id:'i4',name:'Fernsteuerung mit Display',kat:'Steuerung',anz:2,status:'einsatzbereit',note:''},
+ {id:'i5',name:'Ladekoffer',kat:'Zubehör',anz:1,status:'einsatzbereit',note:''},
+ {id:'i6',name:'Ersatzpropeller (Sätze)',kat:'Zubehör',anz:2,status:'Wartung',note:'Nachbestellen'},
+ {id:'i7',name:'Landeplatte',kat:'Zubehör',anz:2,status:'einsatzbereit',note:''},
+ {id:'i8',name:'Warnwesten Drohnenpilot',kat:'Schutzausrüstung',anz:4,status:'einsatzbereit',note:''}]};
+
+let S={members:[],flights:[],cfg:null},lead=false,view='dashboard',sel=null,dashY=CUR,logY='alle',logA='alle',ckSel='c1',CK={},F=null,dirty=false;
+
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowT=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const hm=m=>{m=Math.round(+m||0);return Math.floor(m/60)+':'+pad(m%60)+' h'};
+const fd=s=>{if(!s)return'';const p=String(s).split('-');return p[2]+'.'+p[1]+'.'+p[0]};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const cfg=()=>S.cfg||DEF_CFG;
+const SK=()=>cfg().skills||DEF_SKILLS.map(([k,t])=>({k,t}));
+const ARTS=()=>cfg().arts||DEF_ARTS;
+const KATS=()=>cfg().kats||DEF_KATS;
+const fl1=n=>n%1?String(n).replace('.',','):String(n);
+const mem=id=>S.members.find(m=>m.id===id);
+const mname=id=>mem(id)?.name||'Unbekannt';
+const ini=n=>String(n||'?').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const fmin=f=>(f.pilots||[]).reduce((a,p)=>a+(+p.min||0),0);
+const inY=(f,Y)=>Array.isArray(Y)?Y.some(y=>String(f.date||'').startsWith(String(y))):String(f.date||'').startsWith(String(Y));
+/* Einmalige Übergangsregel: Status 2026 zählt Flüge aus 2025 und 2026. Ab 2027 nur das Vorjahr. */
+const BASE=CUR===2026?[2025,2026]:[CUR-1];
+const yl=Y=>Array.isArray(Y)?Y.join('+'):String(Y);
+const byDate=(a,b)=>((b.date||'')+(b.time||'')).localeCompare((a.date||'')+(a.time||''));
+const active=()=>S.members.filter(m=>m.aktiv!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name),'de'));
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+const add5=d=>{const p=String(d||'').split('-');return p[0]&&p.length===3?(+p[0]+5)+'-'+p[1]+'-'+p[2]:''};
+const licExp=l=>l?(l.exp||add5(l.date)):'';
+function daysTo(d){const p=String(d||'').split('-').map(Number);if(!p[0])return 99999;const e=new Date(p[0],(p[1]||1)-1,p[2]||1),t=new Date();t.setHours(0,0,0,0);return Math.round((e-t)/864e5)}
+const licOk=l=>!!(l&&l.has)&&(!licExp(l)||daysTo(licExp(l))>=0);
+const licTxt=l=>{if(!l||!l.has)return'nicht vorhanden';const e=licExp(l),d=daysTo(e);return(l.date?'Erworben '+fd(l.date)+' · ':'')+(e?'gültig bis '+fd(e)+(d<0?' <b class="no">(abgelaufen)</b>':d<=365?' <b class="warn">(noch '+d+' Tage)</b>':''):'Ablaufdatum fehlt')};
+function licList(){const out=[];active().forEach(m=>[['A1/A3',m.a1a3],['A2',m.a2]].forEach(([n,l])=>{if(l&&l.has){const e=licExp(l);if(e){const d=daysTo(e);if(d<=365)out.push({m,n,e,d})}}}));return out.sort((a,b)=>a.d-b.d)}
+function licCard(){const L=licList();return'<div class="card" style="margin-top:12px;border-top:4px solid var(--red)"><div class="row"><h3 style="font-size:24px">Ablaufende Drohnenscheine</h3><span class="sp"></span><span class="muted" style="font-size:14px">nächste 12 Monate</span></div>'+
+ (L.length?L.map(x=>'<div class="trow"><span><button class="btn sm" data-a="open" data-id="'+esc(x.m.id)+'">'+esc(x.m.name)+'</button> <b>'+x.n+'</b></span><span class="'+(x.d<0||x.d<=90?'no':'warn')+'" style="text-align:right;white-space:nowrap">'+(x.d<0?'abgelaufen seit '+(-x.d)+' Tagen':'läuft ab in '+x.d+' Tagen')+'<br><span class="muted" style="font-size:13px;font-weight:400">'+fd(x.e)+'</span></span></div>').join(''):'<p class="yes" style="margin:8px 0 0">Kein Drohnenschein läuft in den nächsten 12 Monaten ab.</p>')+'</div>'}
+
+function stats(id,Y){const r={ueb:0,ein:0,einN:0,son:0,n:0};for(const f of S.flights){if(!inY(f,Y))continue;const v=(f.pilots||[]).filter(p=>p.m===id).reduce((a,p)=>a+(+p.min||0),0);if(!v)continue;r.n++;if(f.art==='Übung')r.ueb+=v;else if(f.art==='Einsatz'){r.ein+=v;if(v>=30)r.einN++}else r.son+=v}r.tot=r.ueb+r.ein+r.son;return r}
+function status(m,Y=BASE){const s=stats(m.id,Y),a1=licOk(m.a1a3),a2=licOk(m.a2);
+ const pc=[{t:'Drohnenschein A1/A3',ok:a1},{t:'Mind. 2:00 h Übungsflug in '+yl(Y),ok:s.ueb>=120,v:hm(s.ueb)}];
+ const cc=[{t:'Drohnenschein A2',ok:a2},{t:'Mind. 3:00 h Übungsflug in '+yl(Y),ok:s.ueb>=180,v:hm(s.ueb)},{t:'Mind. 1 Einsatz mit 30 min Flugzeit in '+yl(Y),ok:s.einN>=1,v:s.einN+'×'}];
+ const p=pc.every(c=>c.ok),c=p&&cc.every(c=>c.ok);return{s:c?'Captain':p?'Pilot':'Flugbeobachter',pc,cc,st:s}}
+const badge=s=>'<span class="pill st-'+s+'">'+(s==='Captain'?'★ ':'')+s+'</span>';
+const skillLv=(m,k)=>+(((m.skills||{})[k]||{}).f)||0;
+function lastPr(k,id){let d='';for(const f of S.flights){if(!(f.skills||[]).includes(k))continue;if(id&&!(f.pilots||[]).some(p=>p.m===id))continue;if(String(f.date)>d)d=String(f.date)}return d}
+function agoM(d){if(!d)return null;const p=d.split('-').map(Number),t=new Date();return Math.max(0,(t.getFullYear()-p[0])*12+(t.getMonth()+1-p[1])-(t.getDate()<p[2]?1:0))}
+const agoTxt=mo=>mo<1?'diesen Monat':mo===1?'vor 1 Monat':'vor '+mo+' Monaten';
+let fSkSel='',fLvSel=3;
+function finder(){const sk=SK();if(!sk.length)return'';if(!sk.some(s=>s.k===fSkSel))fSkSel=sk[0].k;
+ const rk={Captain:0,Pilot:1,Flugbeobachter:2};
+ const rows=active().map(m=>({m,l:skillLv(m,fSkSel),st:status(m).s})).filter(r=>r.l>=fLvSel).sort((a,b)=>(b.l-a.l)||(rk[a.st]-rk[b.st]));
+ const ok=rows.filter(r=>r.st!=='Flugbeobachter'),fb=rows.filter(r=>r.st==='Flugbeobachter');
+ return'<div class="card" style="margin-top:12px;border-top:4px solid var(--yel)"><h3 style="font-size:24px">Einsatz-Finder</h3><p class="muted" style="margin:2px 0 10px;font-size:14px">Wer kann das und darf aktuell als Pilot fliegen?</p><div class="row"><select class="f" data-c="fSk" style="flex:2" aria-label="Fähigkeit">'+sk.map(s=>'<option value="'+esc(s.k)+'"'+(s.k===fSkSel?' selected':'')+'>'+esc(s.t)+'</option>').join('')+'</select><select class="f" data-c="fLv" style="flex:1" aria-label="Mindeststufe">'+[1,2,3,4].map(i=>'<option value="'+i+'"'+(i===fLvSel?' selected':'')+'>ab '+LV[i]+'</option>').join('')+'</select></div>'+
+ '<div class="chips" style="margin-top:12px">'+(ok.length?ok.map(r=>'<button class="fnd" data-a="open" data-id="'+esc(r.m.id)+'"><span class="lv l'+r.l+'" style="width:30px;height:30px">'+r.l+'</span>'+esc(r.m.name)+' '+badge(r.st)+'</button>').join(''):'<span class="no">Niemand mit gültigem Pilotenstatus auf dieser Stufe.</span>')+'</div>'+
+ (fb.length?'<p class="muted" style="font-size:13px;margin:8px 0 0">Kann es, hat aber nur Flugbeobachter-Status: '+fb.map(r=>esc(r.m.name)).join(', ')+'</p>':'')+'</div>'}
+function training(){const sk=SK();if(!sk.length)return'<div class="card empty">Keine Fähigkeiten angelegt.</div>';
+ return'<div class="card tgrid">'+sk.map(s=>{const d=lastPr(s.k),mo=agoM(d),cls=mo===null||mo>12?'no':mo>6?'warn':'yes',n=active().filter(m=>skillLv(m,s.k)>=3).length;
+ return'<div class="trow"><span><b>'+esc(s.t)+'</b><br><span class="muted" style="font-size:13px">'+n+(n===1?' Person':' Personen')+' ab „Erfahren“</span></span><span class="'+cls+'" style="text-align:right;white-space:nowrap">'+(d?agoTxt(mo)+'<br><span class="muted" style="font-size:13px;font-weight:400">'+fd(d)+'</span>':'noch nie geübt')+'</span></div>'}).join('')+'</div>'}
+
+/* ---------- Speicher: Google-Schnittstelle mit Offline-Cache und Warteschlange ---------- */
+const API=String(window.API_URL||'').trim();
+const GS=/^https:\/\/script\.google(usercontent)?\.com\//.test(API)||/^http:\/\/localhost/.test(API);
+let token='',ut='',me=null,online=true;
+const UTK='ffg-drohnen-ut',CK_='ffg-drohnen-cache',OBK='ffg-drohnen-outbox';
+class NetErr extends Error{}
+const isNet=e=>e instanceof NetErr;
+async function gs(fn,...a){let r,j;
+ try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:[ut,...a]}),redirect:'follow'})}catch(e){throw new NetErr('Keine Verbindung')}
+ try{j=await r.json()}catch(e){throw new NetErr('Server nicht erreichbar')}
+ if(j&&j.error)throw new Error(j.error);return j}
+const LS='ffg-drohnen-v1';
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function lsLoad(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){S.members=d.members||[];S.flights=d.flights||[];S.cfg=d.cfg||null;return true}}catch(e){}return false}
+let outbox=[];try{outbox=JSON.parse(localStorage.getItem(OBK)||'[]')}catch(e){outbox=[]}
+const saveOB=()=>{try{localStorage.setItem(OBK,JSON.stringify(outbox))}catch(e){}};
+let pend=0,flushing=false;
+function netUI(){const el=$('#mode'),nb=$('#net');if(!GS){el.textContent='Lokaler Testmodus';return}
+ const n=outbox.length;el.textContent=[!online?'Offline':'',n?n+(n===1?' Eintrag wartet':' Einträge warten'):'',pend||flushing?'Speichert …':'',me?me.name:'Abgemeldet'].filter(Boolean).join(' · ');
+ nb.hidden=online;nb.textContent='Offline: Logbuch-Einträge werden auf dem Handy gespeichert und automatisch hochgeladen, sobald wieder Netz da ist.'}
+function overlay(d){const fl=(d.flights||[]).slice();for(const q of outbox){const f={...q.f,_pending:true};const i=fl.findIndex(x=>x.id===f.id);i<0?fl.push(f):fl[i]=f}d.flights=fl;return d}
+function apply(d,fromCache){if(!d)return;if(d.ut){ut=d.ut;try{localStorage.setItem(UTK,ut)}catch(e){}}if(d.me)me=d.me;
+ if(!fromCache){try{localStorage.setItem(CK_,JSON.stringify({members:d.members,flights:d.flights,cfg:d.cfg,me:d.me||me}))}catch(e){}}
+ overlay(d);S.members=d.members||[];S.flights=d.flights||[];S.cfg=d.cfg||null;netUI();render()}
+function errMsg(e){if(isNet(e)){online=false;netUI();toast('Keine Verbindung. Das geht nur mit Netz.');return}
+ const m=String(e&&e.message||e||'Speichern fehlgeschlagen').replace(/^.*?Error:\s*/,'');if(/PIN anmelden|gesperrt/.test(m)){closeM();logoutDev(m);return}if(/neu anmelden/.test(m)){lead=false;token='';render()}toast(m)}
+function needNet(){if(GS&&(!online||navigator.onLine===false)){toast('Offline: Das geht nur mit Netz. Logbuch-Einträge funktionieren auch offline.');return false}return true}
+/* Leitungs-Änderungen: sofort anzeigen, im Hintergrund speichern (nur online) */
+function bg(fn,...a){pend++;netUI();gs(fn,...a).then(d=>{pend--;online=true;if(!pend)apply(d)}).catch(e=>{pend--;if(isNet(e)){online=false;toast('Verbindung weg: Änderung nicht gespeichert.')}else errMsg({message:'Nicht gespeichert: '+String(e&&e.message||e).replace(/^.*?Error:\s*/,'')});if(!pend)load()})}
+function local(col,id,data){const a=S[col],i=a.findIndex(x=>x.id===id),o={...(i<0?{}:a[i]),...data,id};i<0?a.push(o):a[i]=o;render()}
+async function put(col,id,data){
+ if(!GS){local(col,id,data);lsSave();return true}
+ if(col==='flights'){const f={...data,id,_at:Date.now()};delete f._pending;local(col,id,{...f,_pending:true});
+  const i=outbox.findIndex(q=>q.f.id===id);i<0?outbox.push({f}):outbox[i]={f};saveOB();netUI();flush();return true}
+ if(!needNet())return false;local(col,id,data);bg('apiSaveMember',token,JSON.stringify({...data,id}));return true}
+async function del(col,id){if(GS&&!needNet())return false;S[col]=S[col].filter(x=>x.id!==id);
+ if(col==='flights'){outbox=outbox.filter(q=>q.f.id!==id);saveOB()}render();
+ if(GS)bg(col==='members'?'apiDeleteMember':'apiDeleteFlight',token,id);else lsSave();return true}
+async function putCfg(c){if(GS&&!needNet())return false;S.cfg=c;render();if(GS){const x={...c};delete x.pw;bg('apiSaveCfg',token,JSON.stringify(x))}else lsSave();return true}
+/* Warteschlange hochladen */
+async function flush(){if(!GS||flushing||!outbox.length||!ut)return;flushing=true;netUI();let last=null,sent=0;
+ try{while(outbox.length){const q=outbox[0];
+  try{last=await gs('apiSaveFlight',token,JSON.stringify(q.f));online=true;sent++;outbox.shift();saveOB()}
+  catch(e){if(isNet(e)){online=false;break}const m=String(e.message||'');if(/PIN anmelden|gesperrt/.test(m)){flushing=false;errMsg(e);return}
+   outbox.shift();saveOB();toast('Eintrag vom '+fd(q.f.date)+' nicht gespeichert: '+m)}}}
+ finally{flushing=false}
+ if(last&&!pend)apply(last);else netUI();
+ if(sent&&!outbox.length)toast(sent===1?'Offline-Eintrag hochgeladen ✓':sent+' Offline-Einträge hochgeladen ✓')}
+async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ffg-drohne:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of 'ffg-drohne:'+s)h=((h*33)^c.charCodeAt(0))>>>0;return'x'+h.toString(16)}}
+/* ---------- Rendering ---------- */
+function render(){
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ const lb=$('#leadBtn');lb.classList.toggle('on',lead);lb.querySelector('span').textContent=lead?'Leitung aktiv':'Leitung';
+ const ae=document.activeElement;if(ae&&$('#main').contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName)){dirty=true;return}
+ dirty=false;
+ $('#main').innerHTML=(view==='profile'?(sel&&mem(sel)?vMember(mem(sel)):vProfiles()):view==='checklisten'?vCheck():view==='logbuch'?vLog():vDash());
+}
+function sec(t,extra=''){return'<div class="sec"><h2>'+t+'</h2>'+extra+'</div>'}
+function yearOpts(cur,withAll){const ys=new Set([CUR]);S.flights.forEach(f=>{const y=+String(f.date).slice(0,4);if(y)ys.add(y)});return(withAll?'<option value="alle"'+(cur==='alle'?' selected':'')+'>Alle Jahre</option>':'')+[...ys].sort((a,b)=>b-a).map(y=>'<option'+(String(y)===String(cur)?' selected':'')+'>'+y+'</option>').join('')}
+
+function vDash(){
+ const Y=dashY,fl=S.flights.filter(f=>inY(f,Y)),tot=fl.reduce((a,f)=>a+fmin(f),0);
+ const ein=fl.filter(f=>f.art==='Einsatz').length,ueb=fl.filter(f=>f.art==='Übung').length;
+ const cnt={Captain:0,Pilot:0,Flugbeobachter:0};active().forEach(m=>cnt[status(m).s]++);
+ const rank=active().map(m=>({m,s:stats(m.id,Y)})).filter(r=>r.s.tot>0).sort((a,b)=>b.s.tot-a.s.tot);
+ const mx=Math.max(1,...rank.map(r=>r.s.tot));
+ const hints=[];
+ cfg().inventory.filter(i=>i.status!=='einsatzbereit').forEach(i=>hints.push([i.status==='defekt','<b>'+esc(i.name)+'</b>: '+esc(i.status)+(i.note?' ('+esc(i.note)+')':'')]));
+ S.flights.filter(f=>inY(f,CUR)&&(!f.loaded||!f.packed)).sort(byDate).forEach(f=>hints.push([true,'Logbuch '+fd(f.date)+': '+(!f.loaded?'Akkus nicht als geladen bestätigt':'')+(!f.loaded&&!f.packed?', ':'')+(!f.packed?'nicht als zurückgepackt bestätigt':'')]));
+ const recent=[...S.flights].sort(byDate).slice(0,5);
+ return(dirty?'':'')+
+ '<div class="hero"><div><div class="muted">Flugzeit gesamt '+Y+'</div><div class="big">'+hm(tot)+'</div><div class="muted">'+fl.length+' Logbuch-Einträge · '+active().length+' aktive Mitglieder</div></div><select class="f" data-c="dashY" aria-label="Jahr">'+yearOpts(Y)+'</select></div>'+
+ '<div class="grid kpis" style="margin-top:12px">'+
+  kpi(ueb,'Übungen '+Y)+kpi(ein,'Einsätze '+Y)+kpi(cnt.Captain,'Captains '+CUR)+kpi(cnt.Pilot,'Piloten '+CUR)+kpi(cnt.Flugbeobachter,'Flugbeobachter '+CUR)+'</div>'+licCard()+finder()+
+ '<div class="cols" style="margin-top:12px"><div class="card"><div class="row"><h3 style="font-size:22px">Flugzeit pro Person '+Y+'</h3><span class="sp"></span><div class="legend"><span><i style="background:var(--red)"></i>Einsatz</span><span><i style="background:#e8a33a"></i>Übung</span><span><i style="background:var(--mut)"></i>Sonstiges</span></div></div>'+
+  (rank.length?rank.map(r=>'<div class="bar"><span>'+esc(r.m.name)+'</span><span class="t"><i style="width:'+(r.s.ein/mx*100)+'%;background:var(--red)"></i><i style="width:'+(r.s.ueb/mx*100)+'%;background:#e8a33a"></i><i style="width:'+(r.s.son/mx*100)+'%;background:var(--mut)"></i></span><span class="v">'+hm(r.s.tot)+'</span></div>').join(''):'<p class="empty">Noch keine Flüge in '+Y+'.</p>')+
+ '</div><div class="card"><h3 style="font-size:22px;margin-bottom:6px">Hinweise</h3>'+(hints.length?hints.map(h=>'<div class="hint"><span class="dot'+(h[0]?' r':'')+'"></span><span>'+h[1]+'</span></div>').join(''):'<p class="muted">Alles im grünen Bereich.</p>')+'</div></div>'+
+ sec('Trainingsstand','<span class="muted" style="font-size:14px">Wann wurde was zuletzt geübt? Grün bis 6, gelb bis 12 Monate</span>')+training()+sec('Fähigkeiten-Matrix','<span class="muted" style="font-size:14px">Bewertung durch die Führung</span>'+(lead?'<button class="btn sm" data-a="lists">Fähigkeiten verwalten</button>':''))+
+ '<div class="card scroll"><table class="mx"><thead><tr><th></th>'+SK().map(s=>'<th>'+esc(s.t)+'</th>').join('')+'<th>Status</th></tr></thead><tbody>'+
+ active().map(m=>'<tr><td><button class="btn sm" data-a="open" data-id="'+esc(m.id)+'">'+esc(m.name)+'</button></td>'+SK().map(s=>{const l=skillLv(m,s.k),r=Math.round(l);return'<td><span class="lv l'+r+'" title="'+LV[r]+'">'+(l?fl1(l):'·')+'</span></td>'}).join('')+'<td>'+badge(status(m).s)+'</td></tr>').join('')+
+ '</tbody></table><div class="legend" style="margin-top:10px">'+LV.slice(1).map((l,i)=>'<span><span class="lv l'+(i+1)+'" style="width:20px;height:20px;font-size:12px;margin-right:5px">'+(i+1)+'</span>'+l+' · '+LVD[i+1]+'</span>').join('')+'</div></div>'+
+ sec('Letzte Flüge','<button class="btn" data-a="go" data-v="logbuch">Zum Logbuch</button>')+
+ (recent.length?recent.map(fCard).join(''):'<div class="card empty">Noch keine Einträge.</div>')+
+ (lead?sec('Verwaltung')+'<div class="card row"><button class="btn" data-a="pw">Passwort ändern</button><button class="btn" data-a="addMem">Mitglied anlegen</button><button class="btn" data-a="lists">Listen verwalten</button>'+(S.members.some(m=>m.sample)||S.flights.some(f=>f.sample)?'<button class="btn dng" data-a="clearSample">Beispieldaten entfernen</button>':'')+'</div>':'');
+}
+const kpi=(n,l)=>'<div class="card kpi"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>';
+
+function vProfiles(){
+ const ms=active(),old=S.members.filter(m=>m.aktiv===false);
+ return sec('Mitglieder',lead?'<button class="btn" data-a="lists">Listen verwalten</button><button class="btn pri" data-a="addMem">+ Mitglied anlegen</button>':'<span class="muted" style="font-size:14px">Bearbeiten nur durch die Leitung</span>')+
+ '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))">'+(ms.length?ms.map(mCard).join(''):'<div class="card empty">Noch keine Mitglieder angelegt.</div>')+'</div>'+
+ (old.length?sec('Inaktiv')+'<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))">'+old.map(mCard).join('')+'</div>':'');
+}
+function mCard(m){const st=status(m),c=stats(m.id,CUR);return'<button class="card mcard" data-a="open" data-id="'+esc(m.id)+'"><span class="av">'+esc(ini(m.name))+'</span><span><span class="h">'+esc(m.name)+'</span><br><span class="muted" style="font-size:14px">'+CUR+': '+hm(c.tot)+' · Basis '+yl(BASE)+': '+hm(st.st.tot)+(lead&&GS&&!m.hasPin?' · <span class="no">keine PIN</span>':'')+'</span></span>'+badge(st.s)+'</button>'}
+
+function crit(list){return list.map(c=>'<div class="crit"><span class="ck '+(c.ok?'y':'n')+'">'+(c.ok?'✓':'')+'</span><span style="flex:1">'+c.t+'</span>'+(c.v?'<b>'+c.v+'</b>':'')+'</div>').join('')}
+function vMember(m){
+ const st=status(m),nx=status(m,CUR);
+ const hist=S.flights.filter(f=>(f.pilots||[]).some(p=>p.m===m.id)||(f.obs||[]).includes(m.id)||f.resp===m.id).sort(byDate);
+ const yrs=[...new Set(S.flights.map(f=>+String(f.date).slice(0,4)).filter(Boolean))].sort((a,b)=>b-a);
+ return'<div class="row" style="margin-bottom:14px"><button class="btn" data-a="back">‹ Alle Mitglieder</button><span class="sp"></span><button class="btn pri" data-a="editMem" data-id="'+esc(m.id)+'">'+(lead?'Bearbeiten':'Bearbeiten (Leitung)')+'</button></div>'+
+ '<div class="hero"><div class="row" style="gap:16px"><span class="av" style="width:64px;height:64px;font-size:26px">'+esc(ini(m.name))+'</span><div><h2 style="font-size:clamp(30px,5vw,44px)">'+esc(m.name)+'</h2><div class="muted">'+esc(m.funktion||'Mitglied Drohnengruppe')+(m.aktiv===false?' · inaktiv':'')+'</div></div></div><div style="text-align:right">'+badge(st.s)+'<div class="muted" style="font-size:13px;margin-top:6px">Status '+CUR+'<br>auf Basis '+yl(BASE)+'</div></div></div>'+
+ '<div class="cols" style="margin-top:12px"><div class="card"><h3 style="font-size:22px">Status '+CUR+' (Flüge '+yl(BASE)+')</h3><div class="lab" style="margin-top:10px">Pilot</div>'+crit(st.pc)+'<div class="lab">Captain (zusätzlich)</div>'+crit(st.cc)+'</div>'+
+ '<div class="card"><h3 style="font-size:22px">Auf Kurs für '+(CUR+1)+'</h3><p class="muted" style="margin:4px 0 0;font-size:14px">Stand '+CUR+': voraussichtlich '+badge(nx.s)+'</p><div class="lab">Pilot</div>'+crit(nx.pc)+'<div class="lab">Captain</div>'+crit(nx.cc)+'</div></div>'+
+ '<div class="cols" style="margin-top:12px"><div class="card"><div class="row"><h3 style="font-size:22px">Fähigkeiten</h3><span class="sp"></span><span class="muted" style="font-size:13px">Bewertung durch die Führung</span></div>'+
+ SK().map(s=>{const l=skillLv(m,s.k),d=lastPr(s.k,m.id);return'<div class="skr"><span>'+esc(s.t)+'<br><span class="muted" style="font-size:13px">'+LV[l]+(l?' · '+LVD[l]:'')+'<br>Zuletzt geübt: '+(d?fd(d)+' ('+agoTxt(agoM(d))+')':'noch nie')+'</span></span>'+dots(l,'f')+'</div>'}).join('')+'</div>'+
+ '<div class="card"><h3 style="font-size:22px">Drohnenschein</h3><div class="crit"><span class="ck '+(licOk(m.a1a3)?'y':'n')+'">'+(licOk(m.a1a3)?'✓':'')+'</span><span><b>A1/A3</b><br><span class="muted" style="font-size:14px">'+licTxt(m.a1a3)+'</span></span></div><div class="crit"><span class="ck '+(licOk(m.a2)?'y':'n')+'">'+(licOk(m.a2)?'✓':'')+'</span><span><b>A2</b><br><span class="muted" style="font-size:14px">'+licTxt(m.a2)+'</span></span></div>'+
+ '<h3 style="font-size:22px;margin-top:16px">Flugzeit je Jahr</h3><table><thead><tr><th>Jahr</th><th class="num">Übung</th><th class="num">Einsatz</th><th class="num">Gesamt</th></tr></thead><tbody>'+(yrs.length?yrs.map(y=>{const s=stats(m.id,y);return'<tr><td>'+y+'</td><td class="num">'+hm(s.ueb)+'</td><td class="num">'+hm(s.ein)+'</td><td class="num"><b>'+hm(s.tot)+'</b></td></tr>'}).join(''):'<tr><td colspan="4" class="muted">Keine Flüge</td></tr>')+'</tbody></table>'+
+ (m.notiz?'<p class="muted" style="margin-top:12px">'+esc(m.notiz)+'</p>':'')+'</div></div>'+
+ sec('Flughistorie','<span class="muted">'+hist.length+' Einträge</span>')+
+ '<div class="card scroll"><table><thead><tr><th>Datum</th><th>Art</th><th>Rolle</th><th>Beschreibung</th><th class="num">Flugzeit</th></tr></thead><tbody>'+
+ (hist.length?hist.map(f=>{const p=(f.pilots||[]).filter(p=>p.m===m.id),mn=p.reduce((a,x)=>a+(+x.min||0),0);const r=[p.length?'Pilot':'',(f.obs||[]).includes(m.id)?'Beobachter':'',f.resp===m.id?'Verantwortlich':''].filter(Boolean).join(', ');return'<tr><td style="white-space:nowrap">'+fd(f.date)+'</td><td><span class="pill art art-'+esc(f.art)+'">'+esc(f.art)+'</span></td><td>'+r+'</td><td>'+esc(f.ort||f.desc||'')+'</td><td class="num">'+(mn?hm(mn):'–')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="muted">Noch keine Einträge.</td></tr>')+'</tbody></table></div>';
+}
+const dots=(n,c)=>'<span class="dots '+c+'" title="'+LV[n]+(n?': '+LVD[n]:'')+'">'+[1,2,3,4].map(i=>'<i class="'+(i<=n?'f':'')+'"></i>').join('')+'</span>';
+
+function vCheck(){
+ const cl=cfg().checklists,c=cl.find(x=>x.id===ckSel)||cl[0];if(c)ckSel=c.id;
+ const done=c?c.items.filter((_,i)=>CK[c.id+':'+i]).length:0;
+ const inv=cfg().inventory;
+ return sec('Checklisten',lead?'<button class="btn" data-a="editCk" data-id="">+ Neue Checkliste</button>':'')+
+ '<div class="seg">'+cl.map(x=>'<button class="'+(x.id===ckSel?'on':'')+'" data-a="ck" data-id="'+esc(x.id)+'">'+esc(x.title)+'</button>').join('')+'</div>'+
+ (c?'<div class="card" style="margin-top:12px"><div class="row"><h3 style="font-size:24px">'+esc(c.title)+'</h3><span class="sp"></span><b>'+done+' / '+c.items.length+'</b><button class="btn sm" data-a="ckReset">Zurücksetzen</button>'+(lead?'<button class="btn sm" data-a="editCk" data-id="'+esc(c.id)+'">Bearbeiten</button>':'')+'</div><div class="prog"><i style="width:'+(c.items.length?done/c.items.length*100:0)+'%"></i></div><div class="ckl">'+
+ c.items.map((t,i)=>{const on=CK[c.id+':'+i];return'<button class="'+(on?'on':'')+'" data-a="ckItem" data-i="'+i+'"><span class="box">'+(on?'✓':'')+'</span><span>'+esc(t)+'</span></button>'}).join('')+'</div>'+(done===c.items.length&&c.items.length?'<p class="yes">Alles erledigt. Guten Flug!</p>':'')+'</div>':'<div class="card empty">Keine Checklisten vorhanden.</div>')+
+ sec('Bestandsliste',lead?'<button class="btn" data-a="lists">Kategorien</button><button class="btn pri" data-a="editInv" data-id="">+ Gegenstand</button>':'')+
+ '<div class="card scroll"><table><thead><tr><th>Gegenstand</th><th>Kategorie</th><th class="num">Anzahl</th><th>Status</th><th>Notiz</th>'+(lead?'<th></th>':'')+'</tr></thead><tbody>'+
+ KATS().flatMap(k=>inv.filter(i=>i.kat===k)).concat(inv.filter(i=>!KATS().includes(i.kat))).map(i=>'<tr><td><b>'+esc(i.name)+'</b></td><td>'+esc(i.kat)+'</td><td class="num">'+esc(i.anz)+'</td><td><span class="pill inv-'+esc(i.status)+'">'+esc(i.status)+'</span></td><td class="muted">'+esc(i.note)+'</td>'+(lead?'<td><button class="btn sm" data-a="editInv" data-id="'+esc(i.id)+'">Ändern</button></td>':'')+'</tr>').join('')+
+ '</tbody></table>'+(S.cfg?'':'<p class="muted" style="font-size:13px;margin-bottom:0">Beispielbestand: bitte durch die Leitung anpassen.</p>')+'</div>';
+}
+
+function fCard(f){
+ const ps=(f.pilots||[]).filter(p=>p.m);
+ return'<article class="card fcard"><div class="fh"><div class="fd">'+fd(f.date).slice(0,6)+'<span>'+String(f.date).slice(0,4)+(f.time?' · '+esc(f.time):'')+'</span></div><div><span class="pill art art-'+esc(f.art)+'">'+esc(f.art)+'</span> '+(f._pending?'<span class="pill" style="background:var(--yel);color:#15171a">⇡ wartet auf Upload</span> ':'')+'<b>'+esc(f.ort||'')+'</b>'+(f.desc?'<div>'+esc(f.desc)+'</div>':'')+((f.skills||[]).length?'<div class="tags">'+f.skills.map(k=>{const s=SK().find(x=>x.k===k);return s?'<span class="tag">'+esc(s.t)+'</span>':''}).join('')+'</div>':'')+'<div class="muted" style="font-size:14px">Verantwortlich: '+esc(mname(f.resp))+'</div></div><div class="ft">'+hm(fmin(f))+'</div></div>'+
+ '<ul class="pl">'+ps.map(p=>'<li><span>'+esc(mname(p.m))+(p.drone?' <span class="muted" style="font-size:13px">· '+esc(p.drone)+'</span>':'')+'</span><b>'+hm(p.min)+'</b></li>').join('')+'</ul>'+
+ '<div class="fm">'+((f.obs||[]).length?'<span>Beobachter: '+f.obs.map(o=>esc(mname(o))).join(', ')+'</span>':'')+'<span class="'+(f.loaded?'yes':'no')+'">'+(f.loaded?'✓':'✗')+' geladen</span><span class="'+(f.packed?'yes':'no')+'">'+(f.packed?'✓':'✗')+' zurückgepackt</span></div>'+
+ (f.inc?'<div class="fm" style="color:var(--warn)"><b>Vorkommnisse:</b> '+esc(f.inc)+'</div>':'')+
+ '<div class="row" style="margin-top:10px"><button class="btn sm" data-a="editF" data-id="'+esc(f.id)+'">Bearbeiten</button>'+(lead?'<button class="btn sm dng" data-a="delF" data-id="'+esc(f.id)+'">Löschen</button>':'')+((f.createdBy||f.edited)?'<span class="muted" style="font-size:13px">'+[f.createdBy?'erfasst von '+esc(f.createdBy):'',f.edited?'geändert '+(f.editedBy?'von '+esc(f.editedBy)+' ':'')+'am '+new Date(f.edited).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):''].filter(Boolean).join(' · ')+'</span>':'')+((f.hist||[]).length>1?'<details style="width:100%;font-size:13px"><summary class="muted" style="cursor:pointer">Änderungsverlauf ('+f.hist.length+')</summary><ul style="margin:6px 0 0;padding-left:18px">'+f.hist.slice().reverse().map(h=>'<li>'+esc(h.by)+' · '+(h.t==='neu'?'erfasst':'geändert')+' am '+new Date(h.at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})+(h.what?' <span class="muted">('+esc(h.what)+')</span>':'')+'</li>').join('')+'</ul></details>':'')+'</div>'+'</article>';
+}
+function vLog(){
+ const list=S.flights.filter(f=>(logY==='alle'||inY(f,logY))&&(logA==='alle'||f.art===logA)).sort(byDate);
+ const tot=list.reduce((a,f)=>a+fmin(f),0);
+ return'<button class="btn pri big" data-a="newF">+ Neuer Logbuch-Eintrag</button>'+
+ sec('Logbuch',(lead?'<button class="btn" data-a="lists">Einsatzarten</button>':'')+'<select class="f" data-c="logY" aria-label="Jahr">'+yearOpts(logY,true)+'</select><select class="f" data-c="logA" aria-label="Art"><option value="alle">Alle Arten</option>'+ARTS().map(a=>'<option'+(a===logA?' selected':'')+'>'+a+'</option>').join('')+'</select>')+
+ '<p class="muted" style="margin-top:-4px">'+list.length+' Einträge · '+hm(tot)+' Flugzeit</p>'+
+ (list.length?list.map(fCard).join(''):'<div class="card empty">Keine Einträge für diese Auswahl.</div>');
+}
+
+/* ---------- Modals ---------- */
+function openM(h){$('#mb').innerHTML=h;$('#modal').hidden=false;document.body.style.overflow='hidden';const f=$('#mb').querySelector('input:not([type=checkbox]),select');if(f&&f.type==='password')f.focus()}
+function closeM(){$('#modal').hidden=true;$('#mb').innerHTML='';document.body.style.overflow='';F=null;if(dirty)render()}
+const mact=(save,extra='')=>'<div class="mact">'+extra+'<span class="sp"></span><button class="btn" data-a="close">Abbrechen</button><button class="btn pri" data-a="'+save+'">Speichern</button></div>';
+let afterLead=null;
+function needLead(fn){if(lead){fn();return}afterLead=fn;openM('<h2>Leitung anmelden</h2><p class="muted">Bearbeiten ist nur mit dem Passwort der Leitung möglich.</p><form data-f="pw"><label>Passwort<input type="password" id="pwIn" autocomplete="current-password"></label><p class="no" id="pwErr" hidden>Falsches Passwort.</p><div class="mact"><button type="button" class="btn" data-a="close">Abbrechen</button><button class="btn pri">Anmelden</button></div></form>');$('#pwIn').focus()}
+async function checkPw(){const v=$('#pwIn').value,c=cfg();let ok=false;if(GS){try{const t=await gs('apiLogin',v);if(t&&t.token){token=t.token;ok=true}}catch(e){if(isNet(e)){closeM();toast('Leitungs-Anmeldung braucht Netz.');return}}}else ok=c.pw?(await hash(v))===c.pw:v===DEF_PW;if(!ok){$('#pwErr').hidden=false;return}lead=true;const fn=afterLead;afterLead=null;closeM();render();toast('Leitung angemeldet');if(fn)fn()}
+
+function memForm(m){
+ m=m||{id:'',name:'',funktion:'',a1a3:{has:false,date:''},a2:{has:false,date:''},skills:{},notiz:'',aktiv:true};
+ const lv=(v)=>LV.map((l,i)=>'<option value="'+i+'"'+(i===(+v||0)?' selected':'')+'>'+(i?i+' '+l+' · '+LVD[i]:'–')+'</option>').join('');
+ openM('<h2>'+(m.id?'Profil bearbeiten':'Neues Mitglied')+'</h2><input type="hidden" id="mId" value="'+esc(m.id)+'">'+
+ '<label>Name<input id="mName" value="'+esc(m.name)+'"></label><label>Funktion (optional)<input id="mFun" value="'+esc(m.funktion||'')+'" placeholder="z. B. Gruppenleitung"></label>'+
+ '<div class="lab">Drohnenführerschein</div><div class="g2"><label class="chk"><input type="checkbox" id="mA1"'+(m.a1a3?.has?' checked':'')+'> A1/A3</label><label>Erworben am<input type="date" id="mA1d" value="'+esc(m.a1a3?.date||'')+'"></label><span></span><label>Gültig bis<input type="date" id="mA1e" value="'+esc(licExp(m.a1a3))+'"></label><label class="chk"><input type="checkbox" id="mA2"'+(m.a2?.has?' checked':'')+'> A2</label><label>Erworben am<input type="date" id="mA2d" value="'+esc(m.a2?.date||'')+'"></label><span></span><label>Gültig bis<input type="date" id="mA2e" value="'+esc(licExp(m.a2))+'"></label></div><p class="muted" style="font-size:13px;margin:6px 0 0">Gültig bis wird beim Erwerbsdatum automatisch auf +5 Jahre gesetzt und kann angepasst werden.</p>'+
+ '<div class="lab">Fähigkeiten (Bewertung durch die Führung)</div>'+
+ SK().map(s=>{const x=(m.skills||{})[s.k]||{};return'<div class="skedit"><span>'+esc(s.t)+'</span><select data-sk="'+esc(s.k)+'" data-t="f" aria-label="'+esc(s.t)+'">'+lv(x.f)+'</select></div>'}).join('')+
+ '<label>Notiz<textarea id="mNot">'+esc(m.notiz||'')+'</textarea></label><label class="chk"><input type="checkbox" id="mAkt"'+(m.aktiv!==false?' checked':'')+'> Aktives Mitglied</label>'+
+ (GS?'<div class="lab">Zugang zur App</div><div class="card" style="margin-top:6px">'+(m.id?'<div class=\"row\"><span id=\"pinState\">'+(m.hasPin?'<span class=\"yes\">✓ PIN vergeben</span>':'<span class=\"no\">Noch keine PIN</span>')+'</span></div><div class=\"row\" style=\"margin-top:8px;flex-wrap:nowrap\"><input class=\"f\" id=\"pinNew\" inputmode=\"numeric\" pattern=\"[0-9]*\" maxlength=\"4\" autocomplete=\"off\" placeholder=\"'+(m.hasPin?'Neue PIN':'PIN')+' (4 Ziffern)\" style=\"flex:1;letter-spacing:4px\"><button type=\"button\" class=\"btn pri\" data-a=\"setPin\" data-id=\"'+esc(m.id)+'\">Speichern</button></div><div id=\"pinOut\"></div><p class=\"muted\" style=\"font-size:13px;margin:8px 0 0\">Jede PIN darf nur einmal vergeben werden. Einfache PINs wie 1234 oder 0000 sind gesperrt. „Aktives Mitglied“ abwählen sperrt den Zugang sofort.</p>':'<p class="muted" style="margin:0">Erst speichern, dann die PIN festlegen.</p>')+'</div>':'')+
+ mact('saveMem',m.id?'<button class="btn dng" data-a="delMem" data-id="'+esc(m.id)+'">Löschen</button>':''));
+}
+async function saveMem(){
+ const name=$('#mName').value.trim();if(!name){toast('Bitte einen Namen eingeben');return}
+ const id=$('#mId').value||uid(),old=mem(id)||{};const skills={...(old.skills||{})};
+ document.querySelectorAll('[data-sk]').forEach(s=>{skills[s.dataset.sk]=skills[s.dataset.sk]||{};skills[s.dataset.sk][s.dataset.t]=+s.value});
+ const d={...old,name,funktion:$('#mFun').value.trim(),a1a3:{has:$('#mA1').checked,date:$('#mA1d').value,exp:$('#mA1e').value},a2:{has:$('#mA2').checked,date:$('#mA2d').value,exp:$('#mA2e').value},skills,notiz:$('#mNot').value.trim(),aktiv:$('#mAkt').checked};
+ if(await put('members',id,d)){closeM();toast('Profil gespeichert')}
+}
+
+function newF(){return{id:'',date:today(),time:nowT(),art:'Übung',resp:'',ort:'',desc:'',inc:'',loaded:false,packed:false,pilots:[{m:'',min:0,drone:''}],obs:[],skills:[]}}
+function syncF(){if(!F)return;const v=id=>$('#'+id);F.date=v('fDate').value;F.time=v('fTime').value;F.resp=v('fResp').value;F.ort=v('fOrt').value;F.desc=v('fDesc').value;F.inc=v('fInc').value;F.loaded=v('fLoad').checked;F.packed=v('fPack').checked}
+function fForm(){
+ const ms=active(),opt=(sel,ph)=>'<option value="">'+ph+'</option>'+ms.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+' ('+status(m).s+')</option>').join('');
+ const drones=cfg().inventory.filter(i=>i.kat===KATS()[0]||i.kat==='Drohne').map(i=>i.name);
+ openM('<h2>'+(F.id?'Eintrag bearbeiten':'Neuer Logbuch-Eintrag')+'</h2>'+
+ '<div class="g2"><label>Datum<input type="date" id="fDate" value="'+esc(F.date)+'"></label><label>Uhrzeit<input type="time" id="fTime" value="'+esc(F.time)+'"></label></div>'+
+ '<div class="lab">Einsatzart</div><div class="seg" style="margin-top:6px">'+ARTS().map(a=>'<button type="button" class="'+(a===F.art?'on':'')+'" data-a="fArt" data-v="'+a+'">'+a+'</button>').join('')+'</div>'+
+ '<label>Verantwortlicher<select id="fResp">'+opt(F.resp,'Bitte wählen')+'</select></label>'+
+ '<label>Ort / Stichwort<input id="fOrt" value="'+esc(F.ort)+'" placeholder="z. B. Übungsgelände Westergellersen"></label>'+
+ '<label>Beschreibung<textarea id="fDesc" placeholder="Was wurde geflogen bzw. geübt?">'+esc(F.desc)+'</textarea></label>'+
+ '<div class="lab">Was wurde geübt? (antippen)</div><div class="chips">'+SK().map(s=>'<button type="button" class="'+(F.skills.includes(s.k)?'on':'')+'" data-a="fSk" data-id="'+esc(s.k)+'">'+esc(s.t)+'</button>').join('')+'</div>'+
+ '<div class="lab">Piloten und Flugzeit</div>'+
+ F.pilots.map((p,i)=>'<div class="prow"><div class="row" style="flex-wrap:nowrap"><select data-pi="'+i+'" data-k="m" aria-label="Pilot">'+opt(p.m,'Pilot wählen')+'</select>'+(F.pilots.length>1?'<button type="button" class="btn sm dng" data-a="fDelP" data-i="'+i+'" aria-label="Entfernen">✕</button>':'')+'</div>'+
+  '<div class="mb"><button type="button" data-a="fMin" data-i="'+i+'" data-d="-5">−5</button><input type="number" inputmode="numeric" min="0" step="1" data-pi="'+i+'" data-k="min" value="'+(+p.min||'')+'" placeholder="Minuten" aria-label="Flugzeit in Minuten"><button type="button" data-a="fMin" data-i="'+i+'" data-d="5">+5</button><button type="button" data-a="fMin" data-i="'+i+'" data-d="15">+15</button><button type="button" data-a="fMin" data-i="'+i+'" data-d="30">+30</button></div>'+
+  '<div class="row"><span class="muted" style="font-size:14px" data-hm="'+i+'">'+hm(p.min)+'</span><span class="sp"></span>'+(drones.length?'<select data-pi="'+i+'" data-k="drone" style="width:auto" aria-label="Drohne"><option value="">Drohne</option>'+drones.map(d=>'<option'+(d===p.drone?' selected':'')+'>'+esc(d)+'</option>').join('')+'</select>':'')+'</div></div>').join('')+
+ '<button type="button" class="btn" style="margin-top:8px;width:100%" data-a="fAddP">+ Weiteren Piloten hinzufügen</button>'+
+ '<div class="tot"><span>Gesamtflugzeit</span><b id="fTot">'+hm(fmin(F))+'</b></div>'+
+ '<div class="lab">Flugbeobachter (antippen)</div><div class="chips">'+ms.map(m=>'<button type="button" class="'+(F.obs.includes(m.id)?'on':'')+'" data-a="fObs" data-id="'+esc(m.id)+'">'+esc(m.name)+'</button>').join('')+'</div>'+
+ '<label>Vorkommnisse<textarea id="fInc" placeholder="z. B. Akkuwarnung, Störung, Schaden. Leer lassen, wenn keine.">'+esc(F.inc)+'</textarea></label>'+
+ '<div class="lab">Abschluss</div><label class="chk"><input type="checkbox" id="fLoad"'+(F.loaded?' checked':'')+'> Alle Akkus und Geräte wieder geladen</label><label class="chk" style="margin-top:8px"><input type="checkbox" id="fPack"'+(F.packed?' checked':'')+'> Alles vollständig zurückgepackt</label>'+
+ mact('fSave'));
+}
+async function fSave(){
+ syncF();
+ if(!F.date){toast('Bitte ein Datum angeben');return}
+ if(!F.resp){toast('Bitte den Verantwortlichen wählen');return}
+ const ps=F.pilots.filter(p=>p.m&&(+p.min>0));
+ if(!ps.length){toast('Mindestens einen Piloten mit Flugzeit eintragen');return}
+ if(F.pilots.some(p=>p.m&&!(+p.min>0))){toast('Bitte bei jedem Piloten die Flugzeit eintragen');return}
+ const id=F.id||uid(),d={...F,pilots:ps.map(p=>({m:p.m,min:Math.round(+p.min),drone:p.drone||''})),created:F.created||Date.now()};if(F.id)d.edited=Date.now();
+ if(await put('flights',id,d)){closeM();toast('Logbuch-Eintrag gespeichert');}
+}
+
+function ckForm(c){c=c||{id:'',title:'',items:[]};openM('<h2>'+(c.id?'Checkliste bearbeiten':'Neue Checkliste')+'</h2><input type="hidden" id="cId" value="'+esc(c.id)+'"><label>Titel<input id="cTit" value="'+esc(c.title)+'"></label><label>Punkte (ein Punkt pro Zeile)<textarea id="cIt" style="min-height:260px">'+esc(c.items.join('\n'))+'</textarea></label>'+mact('saveCk',c.id?'<button class="btn dng" data-a="delCk" data-id="'+esc(c.id)+'">Löschen</button>':''))}
+async function saveCk(){const t=$('#cTit').value.trim();if(!t){toast('Bitte einen Titel eingeben');return}const id=$('#cId').value||uid(),items=$('#cIt').value.split('\n').map(s=>s.trim()).filter(Boolean);const c=structuredClone(cfg()),i=c.checklists.findIndex(x=>x.id===id),o={id,title:t,items};i<0?c.checklists.push(o):c.checklists[i]=o;if(await putCfg(c)){ckSel=id;closeM();toast('Checkliste gespeichert')}}
+function invForm(it){it=it||{id:'',name:'',kat:'Drohne',anz:1,status:'einsatzbereit',note:''};const o=(a,v)=>a.map(x=>'<option'+(x===v?' selected':'')+'>'+x+'</option>').join('');openM('<h2>'+(it.id?'Gegenstand ändern':'Neuer Gegenstand')+'</h2><input type="hidden" id="iId" value="'+esc(it.id)+'"><label>Bezeichnung<input id="iNam" value="'+esc(it.name)+'"></label><div class="g2"><label>Kategorie<select id="iKat">'+o(KATS(),it.kat)+'</select></label><label>Anzahl<input type="number" min="0" id="iAnz" value="'+esc(it.anz)+'"></label></div><label>Status<select id="iSt">'+o(INVST,it.status)+'</select></label><label>Notiz<input id="iNot" value="'+esc(it.note)+'"></label>'+mact('saveInv',it.id?'<button class="btn dng" data-a="delInv" data-id="'+esc(it.id)+'">Löschen</button>':''))}
+async function saveInv(){const n=$('#iNam').value.trim();if(!n){toast('Bitte eine Bezeichnung eingeben');return}const id=$('#iId').value||uid(),c=structuredClone(cfg()),i=c.inventory.findIndex(x=>x.id===id),o={id,name:n,kat:$('#iKat').value,anz:+$('#iAnz').value||0,status:$('#iSt').value,note:$('#iNot').value.trim()};i<0?c.inventory.push(o):c.inventory[i]=o;if(await putCfg(c)){closeM();toast('Bestand gespeichert')}}
+function confirmM(txt,fn){afterLead=null;openM('<h2>Sicher?</h2><p>'+txt+'</p><div class="mact"><button class="btn" data-a="close">Abbrechen</button><button class="btn pri" data-a="okConfirm">Ja, löschen</button></div>');confirmFn=fn}
+let confirmFn=null,L=null;
+const LNAMES={skills:['Fähigkeiten','Neue Fähigkeit'],arts:['Einsatzarten','Neue Einsatzart'],kats:['Bestand-Kategorien','Neue Kategorie']};
+function listForm(){
+ const rows=(k)=>L[k].map((x,i)=>{const t=k==='skills'?x.t:x,lock=k==='arts'&&LOCKED.includes(t);return'<div class="row" style="margin-top:6px;flex-wrap:nowrap"><input class="f" style="flex:1" data-li="'+k+'" data-i="'+i+'" value="'+esc(t)+'"'+(lock?' disabled title="Wird für die Status-Berechnung gebraucht"':'')+'>'+(lock?'<span class="muted" style="font-size:13px;width:60px">fest</span>':'<button type="button" class="btn sm dng" data-a="lDel" data-l="'+k+'" data-i="'+i+'" aria-label="Löschen">✕</button>')+'</div>'}).join('');
+ openM('<h2>Listen verwalten</h2><p class="muted" style="margin-top:-6px">Umbenennen direkt im Feld, ✕ löscht. Bereits gespeicherte Einträge bleiben erhalten.</p>'+
+ Object.keys(LNAMES).map(k=>'<div class="lab" style="font-size:16px;color:var(--ink);margin-top:20px">'+LNAMES[k][0]+'</div>'+rows(k)+'<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input class="f" style="flex:1" id="lNew-'+k+'" placeholder="'+LNAMES[k][1]+'"><button type="button" class="btn" data-a="lAdd" data-l="'+k+'">+ Hinzufügen</button></div>').join('')+
+ mact('lSave'));
+}
+function syncL(){document.querySelectorAll('[data-li]').forEach(e=>{const k=e.dataset.li,i=+e.dataset.i;if(e.disabled)return;if(k==='skills')L.skills[i].t=e.value;else L[k][i]=e.value})}
+
+/* ---------- Events ---------- */
+const A={
+ go:e=>{view=e.dataset.v;sel=null;location.hash=view;render();scrollTo(0,0)},
+ lead:()=>{if(lead){lead=false;token='';render();toast('Leitung abgemeldet')}else needLead(null)},
+ open:e=>{sel=e.dataset.id;view='profile';location.hash='profile';render();scrollTo(0,0)},
+ back:()=>{sel=null;render()},
+ editMem:e=>needLead(()=>memForm(mem(e.dataset.id))),
+ addMem:()=>needLead(()=>memForm(null)),
+ saveMem,
+ delMem:e=>{const id=e.dataset.id;confirmM('Mitglied <b>'+esc(mname(id))+'</b> löschen? Tipp: Für ausgeschiedene Mitglieder lieber „Aktives Mitglied“ abwählen, dann bleibt die Historie erhalten.',async()=>{if(await del('members',id)){sel=null;closeM();render();toast('Mitglied gelöscht')}})},
+ close:closeM,
+ okConfirm:()=>{const f=confirmFn;confirmFn=null;if(f)f()},
+ newF:()=>{F=newF();fForm()},
+ editF:e=>{const f=S.flights.find(x=>x.id===e.dataset.id);if(!f)return;F=structuredClone(f);F.pilots=F.pilots&&F.pilots.length?F.pilots:[{m:'',min:0,drone:''}];F.obs=F.obs||[];F.skills=F.skills||[];fForm()},
+ delF:e=>needLead(()=>{const f=S.flights.find(x=>x.id===e.dataset.id);if(!f)return;confirmM('Logbuch-Eintrag vom <b>'+fd(f.date)+'</b> endgültig löschen?',async()=>{if(await del('flights',f.id)){closeM();toast('Eintrag gelöscht')}})}),
+ fArt:e=>{syncF();F.art=e.dataset.v;fForm()},
+ fAddP:()=>{syncF();F.pilots.push({m:'',min:0,drone:''});fForm();const s=document.querySelectorAll('[data-k="m"]');s[s.length-1]?.focus()},
+ fDelP:e=>{syncF();F.pilots.splice(+e.dataset.i,1);fForm()},
+ fMin:e=>{const i=+e.dataset.i,p=F.pilots[i];p.min=Math.max(0,(+p.min||0)+(+e.dataset.d));const inp=$('[data-pi="'+i+'"][data-k="min"]');inp.value=p.min||'';$('[data-hm="'+i+'"]').textContent=hm(p.min);$('#fTot').textContent=hm(fmin(F))},
+ fObs:e=>{const id=e.dataset.id,i=F.obs.indexOf(id);i<0?F.obs.push(id):F.obs.splice(i,1);e.classList.toggle('on',i<0)},
+ fSk:e=>{const id=e.dataset.id,i=F.skills.indexOf(id);i<0?F.skills.push(id):F.skills.splice(i,1);e.classList.toggle('on',i<0)},
+ fSave,
+ ck:e=>{ckSel=e.dataset.id;render()},
+ ckItem:e=>{const k=ckSel+':'+e.dataset.i;CK[k]=!CK[k];render()},
+ ckReset:()=>{Object.keys(CK).forEach(k=>{if(k.startsWith(ckSel+':'))delete CK[k]});render()},
+ editCk:e=>needLead(()=>ckForm(cfg().checklists.find(x=>x.id===e.dataset.id))),
+ saveCk,
+ delCk:e=>{const id=e.dataset.id;confirmM('Checkliste löschen?',async()=>{const c=structuredClone(cfg());c.checklists=c.checklists.filter(x=>x.id!==id);if(await putCfg(c)){closeM();toast('Checkliste gelöscht')}})},
+ editInv:e=>needLead(()=>invForm(cfg().inventory.find(x=>x.id===e.dataset.id))),
+ saveInv,
+ delInv:e=>{const id=e.dataset.id;confirmM('Gegenstand aus der Bestandsliste löschen?',async()=>{const c=structuredClone(cfg());c.inventory=c.inventory.filter(x=>x.id!==id);if(await putCfg(c)){closeM();toast('Gelöscht')}})},
+ lists:()=>needLead(()=>{L={skills:structuredClone(SK()),arts:[...ARTS()],kats:[...KATS()]};listForm()}),
+ lAdd:e=>{syncL();const k=e.dataset.l,v=$('#lNew-'+k).value.trim();if(!v){toast('Bitte einen Namen eingeben');return}k==='skills'?L.skills.push({k:uid(),t:v}):L[k].push(v);listForm()},
+ lDel:e=>{syncL();L[e.dataset.l].splice(+e.dataset.i,1);listForm()},
+ lSave:async()=>{syncL();const c=structuredClone(cfg());c.skills=L.skills.map(s=>({k:s.k,t:s.t.trim()})).filter(s=>s.t);c.arts=[...new Set(L.arts.map(s=>s.trim()).filter(Boolean))];LOCKED.forEach(a=>{if(!c.arts.includes(a))c.arts.unshift(a)});c.kats=[...new Set(L.kats.map(s=>s.trim()).filter(Boolean))];if(await putCfg(c)){L=null;closeM();toast('Listen gespeichert')}},
+ me:()=>{if(!GS||!ut)return;if(outbox.length){toast(outbox.length+' Eintrag/Einträge noch nicht hochgeladen. Bitte erst mit Netz synchronisieren.');flush();return}openM('<h2>Abmelden?</h2><p>Angemeldet als <b>'+esc(me?me.name:'')+'</b>. Auf diesem Gerät abmelden? Danach ist wieder die PIN nötig.</p><div class="mact"><button class="btn" data-a="close">Abbrechen</button><button class="btn pri" data-a="doLogout">Abmelden</button></div>')},
+ doLogout:()=>{closeM();logoutDev('')},
+ gateMode:()=>{gMode=gMode==='pin'?'pw':'pin';showGate('')},
+ setPin:async e=>{const id=e.dataset.id,v=($('#pinNew').value||'').trim();if(!/^\d{4}$/.test(v)){toast('Bitte genau 4 Ziffern eingeben');return}e.disabled=true;try{apply(await gs('apiSetPin',token,id,v));$('#pinOut').innerHTML='<p class="yes" style="margin:8px 0 0">PIN '+esc(v)+' gespeichert. Alte PIN ist ab sofort ungültig.</p>';$('#pinNew').value='';$('#pinState').innerHTML='<span class="yes">✓ PIN vergeben</span>'}catch(err){errMsg(err)}e.disabled=false},
+ pw:()=>needLead(()=>openM('<h2>Passwort der Leitung ändern</h2><label>Neues Passwort<input type="password" id="np1" autocomplete="new-password"></label><label>Wiederholen<input type="password" id="np2" autocomplete="new-password"></label>'+mact('savePw'))),
+ savePw:async()=>{const a=$('#np1').value,b=$('#np2').value;if(a.length<6){toast('Mindestens 6 Zeichen');return}if(a!==b){toast('Passwörter stimmen nicht überein');return}if(GS){try{apply(await gs('apiSetPw',token,a));closeM();toast('Passwort geändert')}catch(e){errMsg(e)}return}const c=structuredClone(cfg());c.pw=await hash(a);if(await putCfg(c)){closeM();toast('Passwort geändert')}},
+ clearSample:()=>needLead(()=>confirmM('Alle Beispiel-Mitglieder und Beispiel-Flüge entfernen? Eigene Einträge bleiben erhalten.',async()=>{for(const f of S.flights.filter(x=>x.sample))await del('flights',f.id);for(const m of S.members.filter(x=>x.sample))await del('members',m.id);closeM();toast('Beispieldaten entfernt')}))
+};
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a],[data-v]');if(!t)return;if(t.closest('#tabs')&&t.dataset.v){A.go(t);return}const a=t.dataset.a;if(a&&A[a]){ev.preventDefault();A[a](t)}});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeM()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.f==='pw')checkPw();else if(e.target.dataset.f==='gate')doGate()});
+document.addEventListener('change',e=>{const c=e.target.dataset.c;if(c==='dashY'){dashY=+e.target.value;render()}else if(c==='logY'){logY=e.target.value;render()}else if(c==='logA'){logA=e.target.value;render()}else if(c==='fSk'){fSkSel=e.target.value;render()}else if(c==='fLv'){fLvSel=+e.target.value;render()}});
+$('#mb').addEventListener('input',e=>{const t=e.target;if(t.id==='mA1d'||t.id==='mA2d'){const x=$('#'+t.id.slice(0,3)+'e');if(x&&t.value)x.value=add5(t.value);return}if(!F||t.dataset.pi===undefined)return;const i=+t.dataset.pi,k=t.dataset.k;F.pilots[i][k]=k==='min'?(+t.value||0):t.value;if(k==='min'){$('[data-hm="'+i+'"]').textContent=hm(F.pilots[i].min);$('#fTot').textContent=hm(fmin(F))}});
+$('#mb').addEventListener('change',e=>{const t=e.target;if(F&&t.dataset.pi!==undefined){const i=+t.dataset.pi,k=t.dataset.k;F.pilots[i][k]=k==='min'?(+t.value||0):t.value}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!$('#main').contains(document.activeElement))render()},50));
+const hv=()=>{const h=location.hash.slice(1);if(['dashboard','profile','checklisten','logbuch'].includes(h)&&h!==view){view=h;sel=null;render()}};
+window.addEventListener('hashchange',hv);
+{const h=location.hash.slice(1);if(['dashboard','profile','checklisten','logbuch'].includes(h))view=h}
+
+/* ---------- Start ---------- */
+function sample(){
+ const m=(id,name,fun,a1,a2,sk)=>({id,name,funktion:fun,a1a3:{has:!!a1,date:a1||''},a2:{has:!!a2,date:a2||''},skills:Object.fromEntries(DEF_SKILLS.map((s,i)=>[s[0],{s:sk[i]?.[0]||0,f:sk[i]?.[1]||0}])),notiz:'',aktiv:true,sample:true});
+ S.members=[m('s1','Jan Meyer','Gruppenleitung','2022-03-10','2023-05-20',[[4,4],[3,4],[3,3],[4,3],[2,2],[3,3],[3,3],[4,4]]),m('s2','Lena Schröder','','2023-04-02','2024-09-14',[[3,3],[4,3],[3,3],[3,3],[3,2],[2,2],[2,2],[3,3]]),m('s3','Tim Wiechmann','','2024-02-18','',[[2,2],[2,2],[2,1],[3,2],[1,1],[1,0],[3,3],[2,2]]),m('s4','Sven Kröger','','','',[[1,1],[1,0],[2,1],[1,1],[0,0],[0,0],[2,2],[3,2]]),m('s5','Mara Böhm','','2022-02-10','',[[3,2],[2,2],[2,2],[3,3],[4,3],[1,1],[2,2],[2,2]])];
+ const f=(id,date,time,art,resp,ort,desc,pil,obs,inc,ld=true,pk=true)=>({id,date,time,art,resp,ort,desc,pilots:pil.map(([m,min,d])=>({m,min,drone:d||'Drohne 1 (Wärmebild)'})),obs,inc,loaded:ld,packed:pk,created:0,sample:true});
+ S.flights=[f('sf1','2025-03-15','18:30','Übung','s1','Übungsgelände','Grundlagen manueller Flug, Start und Landung',[['s1',70],['s2',60],['s3',45]],['s4'],''),
+ f('sf2','2025-05-10','09:00','Übung','s2','Kiesgrube','Wärmebildsuche nach Dummy',[['s1',60],['s2',75],['s3',50],['s5',40]],['s4'],''),
+ f('sf3','2025-07-22','14:12','Einsatz','s1','Flächenbrand Feldmark','Lageerkundung aus der Luft für die Einsatzleitung',[['s2',35],['s1',25]],['s3'],'Rauch erschwerte Sicht'),
+ f('sf4','2025-09-06','10:00','Übung','s1','Übungsgelände','Kartierung und Fotodokumentation',[['s1',70],['s2',55],['s3',40],['s5',50]],[],''),
+ f('sf5','2025-11-15','17:00','Übung','s2','Gerätehaus','Nachtflug-Vorbereitung',[['s3',30],['s5',45]],['s4'],''),
+ f('sf6','2026-02-21','10:00','Übung','s1','Übungsgelände','Wintertraining, Akkumanagement bei Kälte',[['s1',50],['s3',55]],['s5'],'Akku 3 schnell entladen'),
+ f('sf7','2026-04-18','09:30','Übung','s2','Waldgebiet','Personensuche im Wald',[['s2',60],['s3',40],['s5',35]],['s4'],''),
+ f('sf8','2026-06-03','21:47','Einsatz','s1','Vermisste Person','Suche mit Wärmebild, Person gefunden',[['s1',40],['s2',30],['s3',20]],['s4','s5'],'Akkuwarnung bei 30 % (Akku 2)'),
+ f('sf9','2026-09-12','10:00','Übung','s2','Übungsgelände','Funkdisziplin und Zusammenarbeit mit Beobachtern',[['s3',50],['s5',45],['s2',40]],['s4'],''),
+ f('sf10','2026-11-28','16:00','Übung','s2','Gerätehaus','Kurzübung Dämmerung',[['s1',45],['s3',35]],['s5'],'',true,false)];
+ const SKS={sf1:['flug'],sf2:['wb','suche'],sf3:['lage','wb'],sf4:['karte','lage'],sf5:['nacht','technik'],sf6:['flug','technik'],sf7:['suche','wb','funk'],sf8:['wb','suche','nacht'],sf9:['funk'],sf10:['nacht','flug']};S.flights.forEach(x=>x.skills=SKS[x.id]||[]);
+}
+let gMode='pin';
+const LOGO=document.querySelector('.brand svg').outerHTML;
+function showGate(msg){const g=$('#gate');g.hidden=false;
+ g.innerHTML='<div class="gbox">'+LOGO+'<h2>Drohnengruppe</h2><p class="muted" style="margin:0">'+(gMode==='pin'?'Bitte mit deiner persönlichen PIN anmelden.':'Anmeldung der Leitung mit Passwort.')+'</p><form data-f="gate">'+
+ (gMode==='pin'?'<input id="gIn" class="pinin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN" placeholder="PIN">':'<input id="gIn" class="pinin pw" type="password" autocomplete="current-password" aria-label="Passwort" placeholder="Passwort">')+
+ '<p class="no" id="gErr" style="margin:10px 0 0"'+(msg?'':' hidden')+'>'+esc(msg||'')+'</p><button class="btn pri big" style="margin-top:14px">Anmelden</button></form>'+
+ '<button class="btn" type="button" data-a="gateMode" style="margin-top:14px">'+(gMode==='pin'?'Leitung: mit Passwort anmelden':'Zurück zur PIN-Anmeldung')+'</button><p class="muted" style="font-size:13px;margin:16px 0 0">Keine PIN? Bitte an die Leitung der Drohnengruppe wenden.</p></div>';
+ setTimeout(()=>{const i=$('#gIn');if(i)i.focus()},50)}
+async function doGate(){const i=$('#gIn'),v=i?i.value.trim():'';if(!v)return;const btn=$('#gate .pri');btn.disabled=true;btn.textContent='Prüfe …';
+ try{const r=await gs(gMode==='pin'?'apiPinLogin':'apiLeadLogin',v);ut=r.ut;online=true;try{localStorage.setItem(UTK,ut)}catch(e){}if(r.token){token=r.token;lead=true}$('#gate').hidden=true;$('#gate').innerHTML='';await load()}
+ catch(e){showGate(isNet(e)?'Keine Verbindung. Die erste Anmeldung braucht einmal Netz.':String(e&&e.message||e).replace(/^.*?Error:\s*/,''))}}
+function logoutDev(msg){if(ut&&GS)gs('apiLogout').catch(()=>{});ut='';token='';lead=false;me=null;try{localStorage.removeItem(UTK);localStorage.removeItem(CK_)}catch(e){}S={members:[],flights:[],cfg:null};netUI();render();gMode='pin';showGate(msg||'')}
+async function load(){if(!GS)return;if(!ut){showGate('');return}if(pend||flushing)return;
+ if(outbox.length){await flush();if(outbox.length&&!online)return}
+ try{const d=await gs('apiLoad');online=true;apply(d)}
+ catch(e){if(isNet(e)){online=false;netUI();return}const m=String(e&&e.message||e).replace(/^.*?Error:\s*/,'');if(/PIN anmelden|gesperrt/.test(m))logoutDev(/gesperrt/.test(m)?m:'')}}
+async function start(){
+ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if(!GS){if(!lsLoad()){sample();lsSave()}netUI();render();return}
+ try{ut=localStorage.getItem(UTK)||''}catch(e){ut=''}
+ addEventListener('online',()=>{online=true;if(ut)load()});
+ addEventListener('offline',()=>{online=false;netUI()});
+ document.addEventListener('visibilitychange',()=>{if(ut&&!document.hidden&&$('#modal').hidden)load()});
+ setInterval(()=>{if(ut&&!document.hidden&&$('#modal').hidden)load()},60000);
+ setInterval(()=>{if(ut&&outbox.length)flush()},20000);
+ if(!ut){showGate('');return}
+ try{const c=JSON.parse(localStorage.getItem(CK_)||'null');if(c)apply(c,true)}catch(e){}
+ netUI();await load();
+}
+render();start();
+}
+</script>
+</body>
+</html>
