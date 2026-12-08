@@ -253,10 +253,12 @@ function licList(){const out=[];active().forEach(m=>[['A1/A3',m.a1a3],['A2',m.a2
 function licCard(){const L=licList();return'<div class="card" style="margin-top:12px;border-top:4px solid var(--red)"><div class="row"><h3 style="font-size:24px">Ablaufende Drohnenscheine</h3><span class="sp"></span><span class="muted" style="font-size:14px">nächste 12 Monate</span></div>'+
  (L.length?L.map(x=>'<div class="trow"><span><button class="btn sm" data-a="open" data-id="'+esc(x.m.id)+'">'+esc(x.m.name)+'</button> <b>'+x.n+'</b></span><span class="'+(x.d<0||x.d<=90?'no':'warn')+'" style="text-align:right;white-space:nowrap">'+(x.d<0?'abgelaufen seit '+(-x.d)+' Tagen':'läuft ab in '+x.d+' Tagen')+'<br><span class="muted" style="font-size:13px;font-weight:400">'+fd(x.e)+'</span></span></div>').join(''):'<p class="yes" style="margin:8px 0 0">Kein Drohnenschein läuft in den nächsten 12 Monaten ab.</p>')+'</div>'}
 
-function stats(id,Y){const r={ueb:0,ein:0,einN:0,son:0,n:0};for(const f of S.flights){if(!inY(f,Y))continue;const v=(f.pilots||[]).filter(p=>p.m===id).reduce((a,p)=>a+(+p.min||0),0);if(!v)continue;r.n++;if(f.art==='Übung')r.ueb+=v;else if(f.art==='Einsatz'){r.ein+=v;if(v>=30)r.einN++}else r.son+=v}r.tot=r.ueb+r.ein+r.son;return r}
-function status(m,Y=BASE){const s=stats(m.id,Y),a1=licOk(m.a1a3),a2=licOk(m.a2);
- const pc=[{t:'Drohnenschein A1/A3',ok:a1},{t:'Mind. 2:00 h Übungsflug in '+yl(Y),ok:s.ueb>=120,v:hm(s.ueb)}];
- const cc=[{t:'Drohnenschein A2',ok:a2},{t:'Mind. 3:00 h Übungsflug in '+yl(Y),ok:s.ueb>=180,v:hm(s.ueb)},{t:'Mind. 1 Einsatz mit 30 min Flugzeit in '+yl(Y),ok:s.einN>=1,v:s.einN+'×'}];
+const DEF_RULES={pA1:true,pUeb:120,cA2:true,cUeb:180,cEinN:1,cEinMin:30,uebArts:['Übung']};
+const RU=()=>({...DEF_RULES,...((cfg()||{}).rules||{})});
+function stats(id,Y){const R=RU(),r={ueb:0,ein:0,einN:0,son:0,n:0};for(const f of S.flights){if(!inY(f,Y))continue;const v=(f.pilots||[]).filter(p=>p.m===id).reduce((a,p)=>a+(+p.min||0),0);if(!v)continue;r.n++;if(f.art==='Einsatz'){r.ein+=v;if(v>=(+R.cEinMin||0))r.einN++}else if((R.uebArts||[]).includes(f.art))r.ueb+=v;else r.son+=v}r.tot=r.ueb+r.ein+r.son;return r}
+function status(m,Y=BASE){const R=RU(),s=stats(m.id,Y),a1=licOk(m.a1a3),a2=licOk(m.a2),ua=(R.uebArts||[]).join('/')||'Übung';
+ const pc=[R.pA1?{t:'Drohnenschein A1/A3',ok:a1}:null,+R.pUeb>0?{t:'Mind. '+hm(R.pUeb)+' '+ua+' in '+yl(Y),ok:s.ueb>=+R.pUeb,v:hm(s.ueb)}:null].filter(Boolean);
+ const cc=[R.cA2?{t:'Drohnenschein A2',ok:a2}:null,+R.cUeb>0?{t:'Mind. '+hm(R.cUeb)+' '+ua+' in '+yl(Y),ok:s.ueb>=+R.cUeb,v:hm(s.ueb)}:null,+R.cEinN>0?{t:'Mind. '+R.cEinN+' Einsatz'+(+R.cEinN>1?'e':'')+(+R.cEinMin>0?' mit je '+R.cEinMin+' min Flugzeit':'')+' in '+yl(Y),ok:s.einN>=+R.cEinN,v:s.einN+'×'}:null].filter(Boolean);
  const p=pc.every(c=>c.ok),c=p&&cc.every(c=>c.ok);return{s:c?'Captain':p?'Pilot':'Flugbeobachter',pc,cc,st:s}}
 const badge=s=>'<span class="pill st-'+s+'">'+(s==='Captain'?'★ ':'')+s+'</span>';
 const skillLv=(m,k)=>+(((m.skills||{})[k]||{}).f)||0;
@@ -292,7 +294,7 @@ function lsLoad(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d)
 let outbox=[];try{outbox=JSON.parse(localStorage.getItem(OBK)||'[]')}catch(e){outbox=[]}
 const saveOB=()=>{try{localStorage.setItem(OBK,JSON.stringify(outbox))}catch(e){}};
 let pend=0,flushing=false;
-function netUI(){const el=$('#mode'),nb=$('#net');if(!GS){el.textContent='Lokaler Testmodus';return}
+function netUI(){const el=$('#mode'),nb=$('#net');if(!GS){el.textContent=location.protocol==='https:'?'Nicht verbunden: config.js prüfen':'Lokaler Testmodus';return}
  const n=outbox.length;el.textContent=[!online?'Offline':'',n?n+(n===1?' Eintrag wartet':' Einträge warten'):'',pend||flushing?'Speichert …':'',me?me.name:'Abgemeldet'].filter(Boolean).join(' · ');
  nb.hidden=online;nb.textContent='Offline: Logbuch-Einträge werden auf dem Handy gespeichert und automatisch hochgeladen, sobald wieder Netz da ist.'}
 function overlay(d){const fl=(d.flights||[]).slice();for(const q of outbox){const f={...q.f,_pending:true};const i=fl.findIndex(x=>x.id===f.id);i<0?fl.push(f):fl[i]=f}d.flights=fl;return d}
@@ -358,13 +360,13 @@ function vDash(){
  '</tbody></table><div class="legend" style="margin-top:10px">'+LV.slice(1).map((l,i)=>'<span><span class="lv l'+(i+1)+'" style="width:20px;height:20px;font-size:12px;margin-right:5px">'+(i+1)+'</span>'+l+' · '+LVD[i+1]+'</span>').join('')+'</div></div>'+
  sec('Letzte Flüge','<button class="btn" data-a="go" data-v="logbuch">Zum Logbuch</button>')+
  (recent.length?recent.map(fCard).join(''):'<div class="card empty">Noch keine Einträge.</div>')+
- (lead?sec('Verwaltung')+'<div class="card row"><button class="btn" data-a="pw">Passwort ändern</button><button class="btn" data-a="addMem">Mitglied anlegen</button><button class="btn" data-a="lists">Listen verwalten</button>'+(S.members.some(m=>m.sample)||S.flights.some(f=>f.sample)?'<button class="btn dng" data-a="clearSample">Beispieldaten entfernen</button>':'')+'</div>':'');
+ (lead?sec('Verwaltung')+'<div class="card row"><button class="btn" data-a="pw">Passwort ändern</button><button class="btn" data-a="addMem">Mitglied anlegen</button><button class="btn" data-a="lists">Listen verwalten</button><button class="btn" data-a="rules">Status-Regeln</button>'+(S.members.some(m=>m.sample)||S.flights.some(f=>f.sample)?'<button class="btn dng" data-a="clearSample">Beispieldaten entfernen</button>':'')+'</div>':'');
 }
 const kpi=(n,l)=>'<div class="card kpi"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>';
 
 function vProfiles(){
  const ms=active(),old=S.members.filter(m=>m.aktiv===false);
- return sec('Mitglieder',lead?'<button class="btn" data-a="lists">Listen verwalten</button><button class="btn pri" data-a="addMem">+ Mitglied anlegen</button>':'<span class="muted" style="font-size:14px">Bearbeiten nur durch die Leitung</span>')+
+ return sec('Mitglieder',lead?'<button class="btn" data-a="rules">Status-Regeln</button><button class="btn" data-a="lists">Listen verwalten</button><button class="btn pri" data-a="addMem">+ Mitglied anlegen</button>':'<span class="muted" style="font-size:14px">Bearbeiten nur durch die Leitung</span>')+
  '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))">'+(ms.length?ms.map(mCard).join(''):'<div class="card empty">Noch keine Mitglieder angelegt.</div>')+'</div>'+
  (old.length?sec('Inaktiv')+'<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))">'+old.map(mCard).join('')+'</div>':'');
 }
@@ -537,6 +539,19 @@ const A={
  doLogout:()=>{closeM();logoutDev('')},
  gateMode:()=>{gMode=gMode==='pin'?'pw':'pin';showGate('')},
  setPin:async e=>{const id=e.dataset.id,v=($('#pinNew').value||'').trim();if(!/^\d{4}$/.test(v)){toast('Bitte genau 4 Ziffern eingeben');return}e.disabled=true;try{apply(await gs('apiSetPin',token,id,v));$('#pinOut').innerHTML='<p class="yes" style="margin:8px 0 0">PIN '+esc(v)+' gespeichert. Alte PIN ist ab sofort ungültig.</p>';$('#pinNew').value='';$('#pinState').innerHTML='<span class="yes">✓ PIN vergeben</span>'}catch(err){errMsg(err)}e.disabled=false},
+ rules:()=>needLead(()=>{const R=RU(),h=m=>String(Math.round((+m||0)/60*100)/100).replace('.',','),arts=ARTS().filter(a=>a!=='Einsatz');
+  openM('<h2>Status-Regeln</h2><p class="muted" style="margin-top:-6px">Gilt sofort für alle. Gezählt wird das Vorjahr ('+yl(BASE)+'). Wer die Regeln nicht erfüllt, fällt eine Stufe zurück.</p>'+
+  '<div class="lab" style="font-size:16px;color:var(--ink)">Was zählt als Übungsflug?</div><div class="chips">'+arts.map(a=>'<button type="button" class="'+((R.uebArts||[]).includes(a)?'on':'')+'" data-a="ruArt" data-v="'+esc(a)+'">'+esc(a)+'</button>').join('')+'</div>'+
+  '<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Pilot</h3><label class="chk" style="margin-top:8px"><input type="checkbox" id="rPA1"'+(R.pA1?' checked':'')+'> Drohnenschein A1/A3 nötig</label><label>Mindest-Übungsflugzeit (Stunden)<input id="rPU" inputmode="decimal" value="'+h(R.pUeb)+'"></label></div>'+
+  '<div class="card" style="margin-top:12px"><h3 style="font-size:22px">Captain <span class="muted" style="font-size:15px;font-family:Barlow">(zusätzlich zu Pilot)</span></h3><label class="chk" style="margin-top:8px"><input type="checkbox" id="rCA2"'+(R.cA2?' checked':'')+'> Drohnenschein A2 nötig</label><label>Mindest-Übungsflugzeit (Stunden)<input id="rCU" inputmode="decimal" value="'+h(R.cUeb)+'"></label><div class="g2"><label>Mindestanzahl Einsätze<input id="rCN" type="number" min="0" value="'+esc(R.cEinN)+'"></label><label>Mind. Flugzeit je Einsatz (Minuten)<input id="rCM" type="number" min="0" value="'+esc(R.cEinMin)+'"></label></div></div>'+
+  '<p class="muted" style="font-size:13px">0 bedeutet: Bedingung entfällt. Beispiel: 2,5 Stunden = 2:30 h.</p>'+mact('saveRules','<button class="btn" data-a="ruReset">Standard</button>'));
+  window.__ruArts=[...(R.uebArts||[])]}),
+ ruArt:e=>{const v=e.dataset.v,a=window.__ruArts,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);e.classList.toggle('on',i<0)},
+ ruReset:()=>{$('#rPA1').checked=true;$('#rPU').value='2';$('#rCA2').checked=true;$('#rCU').value='3';$('#rCN').value='1';$('#rCM').value='30';window.__ruArts=['Übung'];document.querySelectorAll('[data-a=ruArt]').forEach(b=>b.classList.toggle('on',b.dataset.v==='Übung'))},
+ saveRules:async()=>{const m=id=>Math.max(0,Math.round(parseFloat(String($('#'+id).value).replace(',','.'))*60)||0),n=id=>Math.max(0,Math.round(+$('#'+id).value)||0);
+  if(!window.__ruArts.length){toast('Mindestens eine Art muss als Übung zählen');return}
+  const c=structuredClone(cfg());c.rules={pA1:$('#rPA1').checked,pUeb:m('rPU'),cA2:$('#rCA2').checked,cUeb:m('rCU'),cEinN:n('rCN'),cEinMin:n('rCM'),uebArts:window.__ruArts.slice()};
+  if(await putCfg(c)){closeM();toast('Status-Regeln gespeichert')}},
  pw:()=>needLead(()=>openM('<h2>Passwort der Leitung ändern</h2><label>Neues Passwort<input type="password" id="np1" autocomplete="new-password"></label><label>Wiederholen<input type="password" id="np2" autocomplete="new-password"></label>'+mact('savePw'))),
  savePw:async()=>{const a=$('#np1').value,b=$('#np2').value;if(a.length<6){toast('Mindestens 6 Zeichen');return}if(a!==b){toast('Passwörter stimmen nicht überein');return}if(GS){try{apply(await gs('apiSetPw',token,a));closeM();toast('Passwort geändert')}catch(e){errMsg(e)}return}const c=structuredClone(cfg());c.pw=await hash(a);if(await putCfg(c)){closeM();toast('Passwort geändert')}},
  clearSample:()=>needLead(()=>confirmM('Alle Beispiel-Mitglieder und Beispiel-Flüge entfernen? Eigene Einträge bleiben erhalten.',async()=>{for(const f of S.flights.filter(x=>x.sample))await del('flights',f.id);for(const m of S.members.filter(x=>x.sample))await del('members',m.id);closeM();toast('Beispieldaten entfernt')}))
@@ -588,7 +603,7 @@ async function load(){if(!GS)return;if(!ut){showGate('');return}if(pend||flushin
  catch(e){if(isNet(e)){online=false;netUI();return}const m=String(e&&e.message||e).replace(/^.*?Error:\s*/,'');if(/PIN anmelden|gesperrt/.test(m))logoutDev(/gesperrt/.test(m)?m:'')}}
 async function start(){
  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
- if(!GS){if(!lsLoad()){sample();lsSave()}netUI();render();return}
+ if(!GS){if(location.protocol==='https:'){$('#gate').hidden=false;$('#gate').innerHTML='<div class="gbox">'+LOGO+'<h2>Nicht verbunden</h2><p>In der Datei <b>config.js</b> fehlt die Web-App-URL aus Google Apps Script, oder der Browser zeigt noch eine alte Version.</p><p class="muted" style="font-size:14px">Seite in 1 bis 2 Minuten neu laden oder die Websitedaten löschen.</p></div>';netUI();return}if(!lsLoad()){sample();lsSave()}netUI();render();return}
  try{ut=localStorage.getItem(UTK)||''}catch(e){ut=''}
  addEventListener('online',()=>{online=true;if(ut)load()});
  addEventListener('offline',()=>{online=false;netUI()});
